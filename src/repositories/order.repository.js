@@ -1,8 +1,8 @@
 import Order from "../models/order.model.js";
 
 class OrderRepository {
-  async getAll() {
-    return Order.find().lean();
+  async getAll({ skip = 0, limit = 20 } = {}) {
+    return Order.find().sort({ _id: -1 }).skip(skip).limit(limit).lean();
   }
 
   async getById(id) {

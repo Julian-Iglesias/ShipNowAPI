@@ -245,3 +245,58 @@ Ejecutar pruebas:
 `npm test`
 
 **Resultado:** 45 tests funcionales exitosos, incluyendo 12 pruebas de carga de archivos.
+
+
+## Performance
+
+- Paginación en usuarios, productos y pedidos (`page` y `limit`).
+- Máximo de 100 resultados por consulta.
+- Límite de 5 MB para archivos y 100 KB para JSON.
+- Logging configurable mediante `LOG_LEVEL`.
+
+### Configuración
+
+Variables: `PORT`, `MONGODB_URI`, `NODE_ENV`, `LOG_LEVEL` y `CORS_ORIGIN`.
+
+Los ejemplos están en `.env.example`. La aplicación valida las variables críticas al iniciar.
+
+### Ejecución local
+
+```bash
+npm install
+npm run dev
+npm test
+```
+
+## Docker
+
+Construir imagen:
+
+```bash
+docker build -t shipnow-api .
+```
+
+Crear una red y un contenedor MongoDB:
+
+```bash
+docker network create shipnow-net
+docker run -d --name shipnow-mongo --network shipnow-net -v shipnow-mongo-data:/data/db mongo:8
+```
+
+Ejecutar ShipNow con `.env.docker`:
+
+```bash
+docker run -d --name shipnow-api --network shipnow-net --env-file .env.docker -p 8080:8080 -v shipnow-uploads:/app/uploads -v shipnow-logs:/app/logs shipnow-api
+```
+
+### Endpoints
+
+- Health check: `http://localhost:8080/api/health`
+- Swagger: `http://localhost:8080/api/docs`
+- API: puerto `8080`
+
+En producción, los endpoints de mocks y logger test están restringidos (404). Swagger y health check permanecen disponibles.
+
+Los archivos `.env`, `node_modules/`, `logs/` y `uploads/` no se suben al repositorio.
+
+Los logs tienen rotación y los uploads usan almacenamiento local, adecuado para la demostración, no como solución permanente de producción.

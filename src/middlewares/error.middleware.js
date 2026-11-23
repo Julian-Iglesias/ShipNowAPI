@@ -17,9 +17,11 @@ export const errorHandler = (error, req, res, next) => {
               ? "INVALID_FILE_FIELD"
               : "INVALID_UPLOAD_DATA",
         )
-      : error.type === "entity.parse.failed"
-        ? new AppError("INVALID_JSON")
-        : error;
+      : error.type === "entity.too.large"
+        ? new AppError("PAYLOAD_TOO_LARGE")
+        : error.type === "entity.parse.failed"
+          ? new AppError("INVALID_JSON")
+          : error;
 
   const isAppError = normalizedError instanceof AppError;
 

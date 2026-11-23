@@ -1,10 +1,12 @@
 import userRepository from "../repositories/user.repository.js";
 import { USER_ROLES } from "../constants/index.js";
 import AppError from "../utils/AppError.js";
+import { parsePagination } from "../utils/parsePagination.js";
 
 class UserService {
-  async getAll() {
-    return userRepository.getAll();
+  async getAll(query = {}) {
+    const { skip, limit } = parsePagination(query);
+    return userRepository.getAll({ skip, limit });
   }
 
   async getById(id) {

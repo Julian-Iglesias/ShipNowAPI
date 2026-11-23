@@ -2,12 +2,14 @@ import orderRepository from "../repositories/order.repository.js";
 import userRepository from "../repositories/user.repository.js";
 import { ORDER_STATUS, ORDER_PRIORITY } from "../constants/index.js";
 import AppError from "../utils/AppError.js";
+import { parsePagination } from "../utils/parsePagination.js";
 
 const validId = (id) => /^[0-9a-fA-F]{24}$/.test(id);
 
 class OrderService {
-  async getAll() {
-    return orderRepository.getAll();
+  async getAll(query = {}) {
+    const { skip, limit } = parsePagination(query);
+    return orderRepository.getAll({ skip, limit });
   }
 
   async getById(id) {

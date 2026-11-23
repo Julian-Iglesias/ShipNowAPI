@@ -33,7 +33,7 @@ const errorFileTransport = new DailyRotateFile({
 const logger = winston.createLogger({
   levels,
 
-  level: ["development", "test"].includes(config.nodeEnv) ? "debug" : "info",
+  level: config.logLevel,
 
   transports: [
     new winston.transports.Console({

@@ -1,6 +1,7 @@
 import productRepository from "../repositories/product.repository.js";
 import { PRODUCT_STATUS } from "../constants/index.js";
 import AppError from "../utils/AppError.js";
+import { parsePagination } from "../utils/parsePagination.js";
 
 class ProductService {
   async getAll(filters = {}) {
@@ -11,7 +12,13 @@ class ProductService {
       throw new AppError("INVALID_PRODUCT_STATUS");
     }
 
-    return productRepository.getAll(filters);
+    const { skip, limit } = parsePagination(filters);
+
+    return productRepository.getAll({
+      status: filters.status,
+      skip,
+      limit,
+    });
   }
 
   async getById(id) {

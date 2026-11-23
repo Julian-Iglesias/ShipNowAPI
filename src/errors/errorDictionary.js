@@ -94,11 +94,6 @@ export const ERROR_DICTIONARY = Object.freeze({
     message: "El estado del pedido no es válido",
   },
 
-  DUPLICATE_EMAIL: {
-    statusCode: 409,
-    message: "El email ya está registrado",
-  },
-
   FILE_REQUIRED: {
     statusCode: 400,
     message: "Debe adjuntar un archivo",
@@ -129,14 +124,29 @@ export const ERROR_DICTIONARY = Object.freeze({
     message: "El ID de la entrega no es válido",
   },
 
+  INVALID_PAGINATION: {
+    statusCode: 400,
+    message: "La página debe ser positiva y el límite debe estar entre 1 y 100",
+  },
+
   SEED_FORBIDDEN: {
     statusCode: 403,
     message: "La carga de prueba solo está permitida en desarrollo",
   },
 
-  FILE_TOO_LARGE: {
+  DUPLICATE_EMAIL: {
+    statusCode: 409,
+    message: "El email ya está registrado",
+  },
+
+  FILE_TOO_LARGE: { 
     statusCode: 413,
     message: "El archivo supera el tamaño máximo de 5 MB",
+  },
+
+  PAYLOAD_TOO_LARGE: {
+    statusCode: 413,
+    message: "El cuerpo de la petición supera el tamaño permitido",
   },
 
   SEED_FAILED: {

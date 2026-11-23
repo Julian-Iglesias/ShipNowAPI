@@ -1,13 +1,19 @@
+
 import Product from "../models/product.model.js";
 
 class ProductRepository {
-  async getAll(filters = {}) {
+  async getAll({ status, skip = 0, limit = 20 } = {}) {
     const query = {};
-    if (filters.status) {
-      query.status = filters.status;
+
+    if (status) {
+      query.status = status;
     }
+
     return Product.find(query)
       .select("name description price stock status createdAt")
+      .sort({ _id: -1 })
+      .skip(skip)
+      .limit(limit)
       .lean();
   }
 

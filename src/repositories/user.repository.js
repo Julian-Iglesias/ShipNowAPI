@@ -1,8 +1,13 @@
 import User from "../models/user.model.js";
 
 class UserRepository {
-  async getAll() {
-    return User.find().select("name email role createdAt").lean();
+  async getAll({ skip = 0, limit = 20 } = {}) {
+    return User.find()
+      .select("name email role createdAt")
+      .sort({ _id: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
   }
 
   async getById(id) {

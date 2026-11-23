@@ -1,6 +1,6 @@
 import multer from "multer";
 import path from "node:path";
-import { mkdirSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import AppError from "../utils/AppError.js";
 import logger from "./logger.js";
@@ -30,16 +30,14 @@ const createUpload = (folder) => {
     destination(req, file, cb) {
       const destination = path.join(uploadRoot, folder);
 
-      try {
-        mkdirSync(destination, { recursive: true });
-        cb(null, destination);
-      } catch (error) {
-        cb(error);
-      }
+      mkdir(destination, { recursive: true })
+        .then(() => cb(null, destination))
+        .catch(cb);
     },
 
     filename(req, file, cb) {
       const extension = mimeExtensions[file.mimetype];
+
       cb(null, `${randomUUID()}${extension}`);
     },
   });

@@ -4,7 +4,7 @@ import logger from "../config/logger.js";
 class OrderController {
   async getAll(req, res, next) {
     try {
-      const orders = await orderService.getAll();
+      const orders = await orderService.getAll(req.query);
       return res.status(200).json(orders);
     } catch (error) {
       next(error);
