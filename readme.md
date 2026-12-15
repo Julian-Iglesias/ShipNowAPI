@@ -310,4 +310,3 @@ Se incluyen `.env.example` y `.env.test.example` para facilitar la configuració
 Proyecto desarrollado como entrega final de Backend.
 
 [Repositorio en GitHub](https://github.com/Julian-Iglesias/ShipNowAPI)
-````
