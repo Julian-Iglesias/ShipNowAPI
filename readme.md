@@ -227,7 +227,7 @@ Endpoint de prueba: `GET /api/loggerTest` (desarrollo/testing).
 
 Documentación interactiva con **OpenAPI 3.0.3**.
 
-🔗 http://localhost:8080/api/docs
+http://localhost:8080/api/docs
 
 Incluye los endpoints principales, schemas, parámetros y respuestas HTTP.
 
