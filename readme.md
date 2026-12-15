@@ -1,4 +1,3 @@
-````markdown
 # ShipNow API
 
 API REST para la **gestión de pedidos, envíos y entregas**, desarrollada con Node.js, Express y MongoDB.
