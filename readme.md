@@ -1,196 +1,266 @@
+````markdown
 # ShipNow API
 
-API REST desarrollada con **Node.js, Express, MongoDB y Mongoose** para la gestión de usuarios y productos.
+API REST para la **gestión de pedidos, envíos y entregas**, desarrollada con Node.js, Express y MongoDB.
+
+Permite administrar usuarios, productos y pedidos, asignar repartidores, realizar seguimiento de envíos, cargar comprobantes y generar datos simulados.
 
 ## Tecnologías
-- Node.js
-- Express
-- MongoDB y Mongoose
-- Dotenv
+
+- **Backend:** Node.js 24, Express 5
+- **Base de datos:** MongoDB 8, Mongoose
+- **Documentación:** Swagger / OpenAPI 3.0.3
+- **Testing:** Mocha, Chai, Supertest
+- **Logging:** Winston
+- **Archivos:** Multer
+- **Mocks:** Faker.js
+- **Contenedores:** Docker y Docker Compose
 
 ## Arquitectura
 
-El proyecto utiliza una arquitectura de tres capas:
+El proyecto utiliza una arquitectura por capas:
 
-- **Controller:** recibe las peticiones HTTP y devuelve las respuestas.
-- **Service:** contiene las validaciones y la lógica de negocio.
-- **Repository:** realiza las consultas y operaciones sobre MongoDB.
-
-Esta separación permite mantener el código organizado, reutilizable y fácil de mantener.
-
-## Instalación
-
-1. Clonar el repositorio.
-2. Instalar las dependencias:
-
-   `npm install`
-
-3. Crear un archivo `.env` tomando como referencia `.env.example`:
-
-   ```env
-   PORT=8080
-   MONGODB_URI=mongodb://127.0.0.1:27017/shipnow
-   NODE_ENV=development
-   ```
-
-4. Asegurarse de que MongoDB esté funcionando.
-5. Iniciar el servidor:
-
-   `node src/server.js`
-
-## Endpoints
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| GET | `/api/products` | Listar productos |
-| GET | `/api/products/:id` | Buscar producto por ID |
-| POST | `/api/products` | Crear producto |
-| GET | `/api/users` | Listar usuarios |
-| GET | `/api/users/:id` | Buscar usuario por ID |
-| POST | `/api/users` | Crear usuario |
-
-## Configuración y validaciones
-
-Las variables de entorno se validan al iniciar la aplicación. Se utilizan constantes para los roles de usuarios y estados de productos.
-
-La API incluye validaciones de datos, control de correos duplicados y manejo de errores HTTP.
-
-## Mocking y carga de datos
-
-Se implementó un sistema de mocking utilizando **Faker.js**, que permite generar usuarios, repartidores, pedidos y entregas ficticias, respetando las relaciones entre las entidades.
-
-### Endpoints de Mocking
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/api/mocks/users?qty=5` | Generar usuarios ficticios |
-| GET | `/api/mocks/couriers?qty=5` | Generar repartidores |
-| GET | `/api/mocks/orders?qty=5` | Generar pedidos y usuarios relacionados |
-| GET | `/api/mocks/deliveries?qty=5` | Generar usuarios, repartidores, pedidos y entregas |
-| POST | `/api/mocks/seed?qty=5` | Insertar datos ficticios en MongoDB |
-
-El parámetro `qty` indica la cantidad de registros a generar, entre 1 y 100.
-
-Los endpoints GET solamente generan datos en memoria, sin almacenarlos.
-
-### Carga de datos de prueba
-
-Para insertar datos en MongoDB, configurar `NODE_ENV=development` en el archivo `.env` y ejecutar desde Postman:
-
-`POST http://localhost:8080/api/mocks/seed?qty=2`
-
-Esto inserta 2 clientes, 2 repartidores, 2 pedidos y 2 entregas.
-
-La respuesta incluye la cantidad de registros insertados en cada categoría.
-
-### Arquitectura
-
-- **MockService:** genera los datos ficticios utilizando Faker.
-- **SeedService:** coordina la generación y persistencia de los datos.
-- **Repositories:** realizan las inserciones en MongoDB.
-- **MockController:** recibe las peticiones HTTP y devuelve las respuestas.
-
-Se utilizan constantes para los roles, estados y prioridades.
-
-## Manejo de errores
-
-Se implementó un sistema centralizado de errores utilizando `AppError`, un diccionario de errores y un middleware global de Express.
-
-Los **Services** detectan los errores, los **Controllers** los derivan mediante `next(error)` y el **middleware global** genera respuestas HTTP uniformes.
-
-### Formato de respuesta
-
-```json
-{
-  "status": "error",
-  "code": "USER_NOT_FOUND",
-  "message": "Usuario no encontrado"
-}
+```text
+Router → Controller → Service → Repository → MongoDB
 ```
 
-### Pruebas en Postman
+- **Controllers:** reciben peticiones y devuelven respuestas.
+- **Services:** contienen las validaciones y reglas de negocio.
+- **Repositories:** realizan las operaciones sobre MongoDB.
+- **Middlewares:** gestionan errores y funcionalidades transversales.
 
-| Método | Endpoint | HTTP | Error |
-|---|---|---|---|
-| GET | `/api/users/abc` | 400 | INVALID_USER_ID |
-| GET | `/api/products?status=INVALIDO` | 400 | INVALID_PRODUCT_STATUS |
-| GET | `/api/mocks/users?qty=-5` | 400 | INVALID_MOCK_QUANTITY |
-| GET | `/api/mocks/orders?qty=abc` | 400 | INVALID_MOCK_QUANTITY |
-| POST | `/api/mocks/seed?qty=0` | 400 | INVALID_MOCK_QUANTITY |
+## Instalación local
 
-También se controlan los JSON mal formados (`INVALID_JSON`), los recursos inexistentes (404) y los errores internos (500).
+**Requisitos:** Node.js 24, npm y MongoDB.
 
-### Errores de MongoDB
+```bash
+git clone https://github.com/Julian-Iglesias/ShipNowAPI.git
+cd ShipNowAPI
+npm ci
+```
 
-El seed solo está permitido en desarrollo (`NODE_ENV=development`). Si falla una inserción, se devuelve `SEED_FAILED` con HTTP 500.
+Crear un archivo `.env` utilizando `.env.example`:
 
-## Logging y monitoreo básico
-
-Se implementó un sistema de logging centralizado utilizando **Winston**, integrado con el servidor, MongoDB, el middleware de errores y el módulo de mocks.
-
-### Niveles de logging
-
-- `debug`: información de depuración.
-- `http`: eventos HTTP.
-- `info`: operaciones exitosas.
-- `warning`: advertencias y errores controlados.
-- `error`: errores del servidor.
-- `fatal`: fallas críticas.
-
-En **desarrollo** se registran todos los niveles. En **producción**, solamente `info`, `warning`, `error` y `fatal`.
-
-### Endpoint de prueba
-
-`GET http://localhost:8080/api/loggerTest`
-
-Disponible únicamente en desarrollo. Genera mensajes de los seis niveles para comprobar el funcionamiento del logger.
-
-### Archivos y rotación
-
-Los logs de nivel `error` y `fatal` se guardan en `logs/error-YYYY-MM-DD.log`.
-
-Se configuró rotación diaria, un tamaño máximo de **10 MB** por archivo y una retención de **14 días**.
-
-## Documentación con Swagger
-
-Se incorporó documentación interactiva con Swagger UI y OpenAPI 3.0.3.
-
-### Acceso
+```env
+PORT=8080
+NODE_ENV=development
+MONGODB_URI=mongodb://127.0.0.1:27017/shipnow
+LOG_LEVEL=debug
+CORS_ORIGIN=http://localhost:8080
+```
 
 Iniciar el servidor:
 
 ```bash
-npm install
 npm run dev
 ```
 
-Abrir en el navegador:
+> Si MongoDB se ejecuta con Docker Compose y la API corre localmente, utilizar el puerto `27018` en `MONGODB_URI`.
 
-**http://localhost:8080/api/docs**
+## Docker Compose
 
-### Módulos documentados
+El proyecto incluye un **Dockerfile multi-stage** y Docker Compose para ejecutar la API y MongoDB.
 
-- **Users:** listado, consulta y creación de usuarios.
-- **Products:** listado, consulta y creación de productos.
-- **Orders y Deliveries:** generación de pedidos y entregas mock.
-- **Mocks:** generación de datos ficticios y carga en MongoDB.
-- **Logger:** endpoint interno para probar Winston.
+Incluye healthchecks y volúmenes persistentes.
 
-La documentación incluye parámetros, schemas reutilizables, respuestas exitosas y errores HTTP.
+### Iniciar los servicios
 
+```bash
+docker compose up -d --build
+```
+
+### Verificar contenedores
+
+```bash
+docker compose ps
+```
+
+### Detener servicios
+
+```bash
+docker compose down
+```
+
+**Accesos:**
+
+- API: http://localhost:8080
+- Swagger: http://localhost:8080/api/docs
+- Health Check: http://localhost:8080/api/health
+
+> Los datos de MongoDB, logs y uploads se conservan en volúmenes Docker.
+
+## Endpoints principales
+
+### Usuarios y productos
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/users` | Listar usuarios |
+| POST | `/api/users` | Crear usuario |
+| GET | `/api/users/:id` | Consultar usuario |
+| GET | `/api/products` | Listar productos |
+| POST | `/api/products` | Crear producto |
+| GET | `/api/products/:id` | Consultar producto |
+
+### Pedidos y tracking
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/orders` | Listar pedidos |
+| POST | `/api/orders` | Crear pedido |
+| GET | `/api/orders/:id` | Consultar pedido |
+| PATCH | `/api/orders/:id` | Modificar pedido |
+| PATCH | `/api/orders/:id/status` | Actualizar estado |
+| GET | `/api/orders/:id/tracking` | Consultar seguimiento |
+| DELETE | `/api/orders/:id` | Cancelar pedido |
+
+**Estados disponibles:**
+
+```text
+PENDING → IN_TRANSIT → DELIVERED
+    └──────→ CANCELLED
+```
+
+Cada cambio se registra en `trackingHistory`, incluyendo su fecha.
+
+La cancelación es lógica: el pedido conserva sus datos e historial.
+
+### Entregas
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/deliveries` | Listar entregas |
+| POST | `/api/deliveries` | Crear entrega |
+| GET | `/api/deliveries/:id` | Consultar entrega |
+| PATCH | `/api/deliveries/:id/status` | Actualizar estado |
+
+**Estados:**
+
+```text
+ASSIGNED → IN_TRANSIT → DELIVERED
+```
+
+Las entregas se asocian a un pedido y a un repartidor con rol `COURIER`.
+
+Los cambios de estado se sincronizan con el tracking del pedido.
+
+## Carga de archivos
+
+Se utiliza **Multer** para gestionar documentos y comprobantes.
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| POST | `/api/users/:id/documents` | Documento de usuario |
+| POST | `/api/orders/:id/proofs` | Comprobante de pedido |
+| POST | `/api/deliveries/:id/proofs` | Comprobante de entrega |
+
+**Validaciones:**
+
+- Formatos: PDF, JPG y PNG.
+- Tamaño máximo: **5 MB**.
+- Campo multipart: `file`.
+- Validación de tipo y contenido.
+- Metadatos almacenados en MongoDB.
+
+Los archivos se guardan en `uploads/`, excluido del repositorio.
+
+## Mocks
+
+Generación de datos ficticios mediante **Faker.js**.
+
+| Método | Endpoint |
+|---|---|
+| GET | `/api/mocks/users?qty=5` |
+| GET | `/api/mocks/couriers?qty=5` |
+| GET | `/api/mocks/orders?qty=5` |
+| GET | `/api/mocks/deliveries?qty=5` |
+| POST | `/api/mocks/seed?qty=5` |
+
+- Cantidad permitida: **1 a 100**.
+- Los GET no guardan datos.
+- El seed inserta registros en MongoDB.
+- Disponibles únicamente en desarrollo y testing.
+
+## Manejo de errores
+
+Se utiliza un sistema centralizado mediante:
+
+- `AppError`
+- Diccionario de errores
+- Middleware global de Express
+
+**Ejemplo de respuesta:**
+
+```json
+{
+  "status": "error",
+  "code": "ORDER_NOT_FOUND",
+  "message": "Pedido no encontrado"
+}
+```
+
+Incluye validaciones, errores 400, 404, 409, 413 y 500.
+
+## Logging con Winston
+
+Logger centralizado con niveles:
+
+`fatal` · `error` · `warning` · `info` · `http` · `debug`
+
+**Archivos generados:**
+
+```text
+logs/
+├── error.log
+└── combined.log
+```
+
+- `error.log`: errores y eventos críticos.
+- `combined.log`: actividad general.
+- Consola habilitada únicamente en desarrollo.
+- Rotación de archivos por tamaño.
+
+Los logs generados están excluidos de Git.
+
+Endpoint de prueba: `GET /api/loggerTest` (desarrollo/testing).
+
+## Swagger
+
+Documentación interactiva con **OpenAPI 3.0.3**.
+
+🔗 http://localhost:8080/api/docs
+
+Incluye los endpoints principales, schemas, parámetros y respuestas HTTP.
 
 ## Testing funcional
 
-Se implementó una suite de **33 tests automatizados** utilizando Mocha, Chai y Supertest.
+Pruebas automatizadas con **Mocha, Chai y Supertest**.
 
-### Módulos testeados
+Se verifican:
 
-- **Users:** listado, creación, consulta y validaciones.
-- **Products:** creación, consulta y manejo de errores.
-- **Orders:** creación, listado, consulta y actualización de estados.
-- **Mocks:** generación de datos ficticios y seed.
-- **Logger y Swagger:** funcionamiento de sus endpoints.
-- **Errores:** validación de códigos HTTP y respuestas uniformes.
+- Usuarios y productos.
+- CRUD de pedidos.
+- Tracking y cambios de estado.
+- Creación y actualización de entregas.
+- Mocks y seed.
+- Carga de archivos.
+- Manejo de errores.
+- Swagger y health check.
+- Paginación y límites.
+
+### Configuración
+
+Crear `.env.test` a partir de `.env.test.example`.
+
+Ejemplo utilizando MongoDB de Docker Compose:
+
+```env
+NODE_ENV=test
+PORT=8090
+MONGODB_URI=mongodb://127.0.0.1:27018/shipnow_test
+LOG_LEVEL=error
+CORS_ORIGIN=http://localhost:8080
+```
 
 ### Ejecutar los tests
 
@@ -198,105 +268,47 @@ Se implementó una suite de **33 tests automatizados** utilizando Mocha, Chai y 
 npm test
 ```
 
-### Entorno de testing
+Se utiliza la base independiente `shipnow_test`.
 
-Se utiliza una base de datos independiente (`shipnow_test`) para evitar modificar los datos de desarrollo.
+> Los tests limpian la base de pruebas. Nunca utilizar una base con información importante.
 
-Variables necesarias en `.env.test`:
+## Performance y producción
 
-```env
-NODE_ENV=test
-PORT=8090
-MONGODB_URI=mongodb://127.0.0.1:27017/shipnow_test
+- Paginación mediante `page` y `limit`.
+- Máximo de **100 resultados** por consulta.
+- Límite de **100 KB** para JSON.
+- Límite de **5 MB** por archivo.
+- Variables de entorno centralizadas.
+- Healthchecks de API y MongoDB.
+- Endpoints internos restringidos en producción.
+- Logging y errores centralizados.
+- Dockerfile multi-stage.
+
+## Seguridad
+
+El archivo `.gitignore` excluye:
+
+```text
+node_modules/
+.env
+.env.test
+.env.docker
+logs/
+uploads/
+coverage/
 ```
 
-Los tests generan y eliminan automáticamente sus datos mediante hooks de Mocha. Se requiere MongoDB local en funcionamiento.
+Se incluyen `.env.example` y `.env.test.example` para facilitar la configuración.
 
-**Resultado obtenido:** 33 tests exitosos.
+**Nota:** ShipNow es un proyecto académico. No incorpora autenticación completa y la sincronización entre pedidos y entregas no utiliza transacciones multidocumento.
 
+---
 
-## Carga de archivos con Multer
+## Autor
 
-Se implementó la carga de documentos y comprobantes utilizando **Multer**, integrando validaciones, MongoDB, Winston, Swagger y tests funcionales.
+**Julián Iglesias**
 
-### Endpoints
+Proyecto desarrollado como entrega final de Backend.
 
-| Método | Endpoint | Descripción |
-|---|---|---|
-| POST | `/api/users/:id/documents` | Subir documentos de usuario |
-| POST | `/api/orders/:id/proofs` | Subir comprobantes de pedidos |
-| POST | `/api/deliveries/:id/proofs` | Subir comprobantes de entregas |
-
-### Validaciones y almacenamiento
-
-- Archivos permitidos: PDF, JPG y PNG.
-- Tamaño máximo: 5 MB.
-- Campo de archivo: `file`.
-- Tipos de documento: DNI, PASSPORT y LICENSE.
-- Archivos almacenados en `uploads/`, excluida de Git.
-- MongoDB almacena solamente los metadatos de cada archivo.
-
-### Documentación y testing
-
-Swagger: `http://localhost:8080/api/docs`
-
-Ejecutar pruebas:
-
-`npm test`
-
-**Resultado:** 45 tests funcionales exitosos, incluyendo 12 pruebas de carga de archivos.
-
-
-## Performance
-
-- Paginación en usuarios, productos y pedidos (`page` y `limit`).
-- Máximo de 100 resultados por consulta.
-- Límite de 5 MB para archivos y 100 KB para JSON.
-- Logging configurable mediante `LOG_LEVEL`.
-
-### Configuración
-
-Variables: `PORT`, `MONGODB_URI`, `NODE_ENV`, `LOG_LEVEL` y `CORS_ORIGIN`.
-
-Los ejemplos están en `.env.example`. La aplicación valida las variables críticas al iniciar.
-
-### Ejecución local
-
-```bash
-npm install
-npm run dev
-npm test
-```
-
-## Docker
-
-Construir imagen:
-
-```bash
-docker build -t shipnow-api .
-```
-
-Crear una red y un contenedor MongoDB:
-
-```bash
-docker network create shipnow-net
-docker run -d --name shipnow-mongo --network shipnow-net -v shipnow-mongo-data:/data/db mongo:8
-```
-
-Ejecutar ShipNow con `.env.docker`:
-
-```bash
-docker run -d --name shipnow-api --network shipnow-net --env-file .env.docker -p 8080:8080 -v shipnow-uploads:/app/uploads -v shipnow-logs:/app/logs shipnow-api
-```
-
-### Endpoints
-
-- Health check: `http://localhost:8080/api/health`
-- Swagger: `http://localhost:8080/api/docs`
-- API: puerto `8080`
-
-En producción, los endpoints de mocks y logger test están restringidos (404). Swagger y health check permanecen disponibles.
-
-Los archivos `.env`, `node_modules/`, `logs/` y `uploads/` no se suben al repositorio.
-
-Los logs tienen rotación y los uploads usan almacenamiento local, adecuado para la demostración, no como solución permanente de producción.
+[Repositorio en GitHub](https://github.com/Julian-Iglesias/ShipNowAPI)
+````

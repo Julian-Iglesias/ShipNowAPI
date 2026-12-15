@@ -4,11 +4,21 @@ import { ORDER_STATUS, ORDER_PRIORITY } from "../constants/index.js";
 import AppError from "../utils/AppError.js";
 import { parsePagination } from "../utils/parsePagination.js";
 
-const validId = (id) => /^[0-9a-fA-F]{24}$/.test(id);
+const validId = (id) => typeof id === "string" && /^[0-9a-fA-F]{24}$/.test(id);
+
+const allowedTransitions = {
+  [ORDER_STATUS.PENDING]: [ORDER_STATUS.IN_TRANSIT, ORDER_STATUS.CANCELLED],
+
+  [ORDER_STATUS.IN_TRANSIT]: [ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED],
+
+  [ORDER_STATUS.DELIVERED]: [],
+  [ORDER_STATUS.CANCELLED]: [],
+};
 
 class OrderService {
   async getAll(query = {}) {
     const { skip, limit } = parsePagination(query);
+
     return orderRepository.getAll({ skip, limit });
   }
 
@@ -58,25 +68,122 @@ class OrderService {
       total,
       priority,
       status: ORDER_STATUS.PENDING,
+
+      trackingHistory: [
+        {
+          status: ORDER_STATUS.PENDING,
+          changedAt: new Date(),
+        },
+      ],
     });
   }
 
-  async updateStatus(id, status) {
+  async updateDetails(id, data) {
     if (!validId(id)) {
       throw new AppError("INVALID_ORDER_ID");
     }
 
-    if (!Object.values(ORDER_STATUS).includes(status)) {
-      throw new AppError("INVALID_ORDER_STATUS");
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new AppError("INVALID_ORDER_DATA");
     }
 
-    const order = await orderRepository.updateStatus(id, status);
+    const allowedFields = ["description", "total", "priority"];
+
+    const receivedFields = Object.keys(data);
+
+    if (
+      receivedFields.length === 0 ||
+      !receivedFields.every((field) => allowedFields.includes(field))
+    ) {
+      throw new AppError("INVALID_ORDER_DATA");
+    }
+
+    const updates = {};
+
+    if (Object.hasOwn(data, "description")) {
+      if (typeof data.description !== "string" || !data.description.trim()) {
+        throw new AppError("INVALID_ORDER_DATA");
+      }
+
+      updates.description = data.description.trim();
+    }
+
+    if (Object.hasOwn(data, "total")) {
+      if (
+        typeof data.total !== "number" ||
+        !Number.isFinite(data.total) ||
+        data.total < 0
+      ) {
+        throw new AppError("INVALID_ORDER_DATA");
+      }
+
+      updates.total = data.total;
+    }
+
+    if (Object.hasOwn(data, "priority")) {
+      if (!Object.values(ORDER_PRIORITY).includes(data.priority)) {
+        throw new AppError("INVALID_ORDER_DATA");
+      }
+
+      updates.priority = data.priority;
+    }
+
+    const order = await orderRepository.updateDetails(id, updates);
 
     if (!order) {
       throw new AppError("ORDER_NOT_FOUND");
     }
 
     return order;
+  }
+
+  // Actualizar estado con control de concurrencia
+  async updateStatus(id, status) {
+    if (!validId(id)) {
+      throw new AppError("INVALID_ORDER_ID");
+    }
+    if (!Object.values(ORDER_STATUS).includes(status)) {
+      throw new AppError("INVALID_ORDER_STATUS");
+    }
+
+    const currentOrder = await this.getById(id);
+    if (currentOrder.status === status) {
+      return currentOrder;
+    }
+
+    const allowed = allowedTransitions[currentOrder.status] ?? [];
+    if (!allowed.includes(status)) {
+      throw new AppError("INVALID_ORDER_STATUS");
+    }
+
+    const updatedOrder = await orderRepository.updateStatus(
+      id,
+      currentOrder.status,
+      status,
+    );
+
+    if (updatedOrder) {
+      return updatedOrder;
+    }
+    const latestOrder = await this.getById(id);
+    if (latestOrder.status === status) {
+      return latestOrder;
+    }
+    throw new AppError("ORDER_STATUS_CONFLICT");
+  }
+
+  async getTracking(id) {
+    const order = await this.getById(id);
+
+    return {
+      orderId: order._id,
+      currentStatus: order.status,
+      trackingHistory: order.trackingHistory ?? [],
+    };
+  }
+
+  async cancel(id) {
+    return this.updateStatus(id, ORDER_STATUS.CANCELLED);
   }
 }
 

@@ -13,11 +13,40 @@ class OrderRepository {
     return Order.create(data);
   }
 
-  async updateStatus(id, status) {
+  async updateDetails(id, data) {
     return Order.findByIdAndUpdate(
       id,
-      { status },
-      { returnDocument: "after", runValidators: true },
+      { $set: data },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
+    ).lean();
+  }
+
+  async updateStatus(id, expectedStatus, status) {
+    const trackingEvent = {
+      status,
+      changedAt: new Date(),
+    };
+
+    return Order.findOneAndUpdate(
+      {
+        _id: id,
+        status: expectedStatus,
+      },
+      {
+        $set: {
+          status,
+        },
+        $push: {
+          trackingHistory: trackingEvent,
+        },
+      },
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
     ).lean();
   }
 

@@ -1,6 +1,8 @@
 import winston from "winston";
-import DailyRotateFile from "winston-daily-rotate-file";
+import { mkdirSync } from "node:fs";
 import config from "./env.config.js";
+
+mkdirSync("logs", { recursive: true });
 
 const levels = {
   fatal: 0,
@@ -11,36 +13,53 @@ const levels = {
   debug: 5,
 };
 
-const logFormat = winston.format.combine(
+const fileFormat = winston.format.combine(
   winston.format.timestamp({
     format: "YYYY-MM-DD HH:mm:ss",
+  }),
+  winston.format.errors({ stack: true }),
+  winston.format.json(),
+);
+
+const consoleFormat = winston.format.combine(
+  winston.format.timestamp({
+    format: "HH:mm:ss",
   }),
   winston.format.printf(({ timestamp, level, message }) => {
     return `${timestamp} [${level}] ${message}`;
   }),
 );
 
-const errorFileTransport = new DailyRotateFile({
-  dirname: "logs",
-  filename: "error-%DATE%.log",
-  datePattern: "YYYY-MM-DD",
-  maxSize: "10m",
-  maxFiles: "14d",
-  level: "error",
-  format: logFormat,
-});
+const transports = [
+  new winston.transports.File({
+    filename: "logs/error.log",
+    level: "error",
+    maxsize: 10 * 1024 * 1024,
+    maxFiles: 5,
+    format: fileFormat,
+  }),
+
+  new winston.transports.File({
+    filename: "logs/combined.log",
+    level: "debug",
+    maxsize: 10 * 1024 * 1024,
+    maxFiles: 5,
+    format: fileFormat,
+  }),
+];
+
+if (config.nodeEnv === "development") {
+  transports.push(
+    new winston.transports.Console({
+      format: consoleFormat,
+    }),
+  );
+}
 
 const logger = winston.createLogger({
   levels,
-
   level: config.logLevel,
-
-  transports: [
-    new winston.transports.Console({
-      format: logFormat,
-    }),
-    errorFileTransport,
-  ],
+  transports,
 });
 
 export default logger;

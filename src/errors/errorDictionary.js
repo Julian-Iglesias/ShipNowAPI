@@ -129,6 +129,21 @@ export const ERROR_DICTIONARY = Object.freeze({
     message: "La página debe ser positiva y el límite debe estar entre 1 y 100",
   },
 
+  INVALID_DELIVERY_DATA: {
+    statusCode: 400,
+    message: "Los datos de la entrega no son válidos",
+  },
+
+  INVALID_DELIVERY_STATUS: {
+    statusCode: 400,
+    message: "El estado de la entrega no es válido",
+  },
+
+  INVALID_COURIER_ROLE: {
+    statusCode: 400,
+    message: "El usuario seleccionado no es un repartidor",
+  },
+
   SEED_FORBIDDEN: {
     statusCode: 403,
     message: "La carga de prueba solo está permitida en desarrollo",
@@ -139,7 +154,17 @@ export const ERROR_DICTIONARY = Object.freeze({
     message: "El email ya está registrado",
   },
 
-  FILE_TOO_LARGE: { 
+  ORDER_STATUS_CONFLICT: {
+    statusCode: 409,
+    message: "El estado del pedido fue modificado por otra solicitud",
+  },
+
+  DELIVERY_STATUS_CONFLICT: {
+    statusCode: 409,
+    message: "El estado de la entrega fue modificado por otra solicitud",
+  },
+
+  FILE_TOO_LARGE: {
     statusCode: 413,
     message: "El archivo supera el tamaño máximo de 5 MB",
   },

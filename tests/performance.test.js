@@ -3,7 +3,7 @@ import request from "supertest";
 import { expect } from "chai";
 import app from "./helpers/testApp.js";
 
-describe("Módulo 8 - Performance y Health Check", () => {
+describe("Health Check", () => {
 
   it("GET /api/health devuelve el estado de la API", async () => {
     const res = await request(app).get("/api/health");

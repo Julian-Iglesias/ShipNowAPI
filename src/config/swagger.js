@@ -779,4 +779,224 @@ for (const route of [
 swaggerSpec.paths["/api/loggerTest"].get.description =
   "Herramienta interna de validación de Winston. Disponible solo en desarrollo y testing; en producción devuelve 404.";
 
+swaggerSpec.components.schemas.TrackingEvent = {
+  type: "object",
+  required: ["status", "changedAt"],
+  properties: {
+    status: {
+      type: "string",
+      enum: ["PENDING", "IN_TRANSIT", "DELIVERED", "CANCELLED"],
+      example: "IN_TRANSIT",
+    },
+    changedAt: {
+      type: "string",
+      format: "date-time",
+    },
+  },
+};
+
+swaggerSpec.components.schemas.Order.properties.trackingHistory = {
+  type: "array",
+  items: ref("TrackingEvent"),
+};
+
+swaggerSpec.components.schemas.Order.properties.proofs = {
+  type: "array",
+  items: ref("FileMetadata"),
+};
+
+swaggerSpec.components.schemas.UpdateOrderDetails = {
+  type: "object",
+  additionalProperties: false,
+  description: "Campos permitidos para modificar un envío.",
+  properties: {
+    description: {
+      type: "string",
+      example: "Entrega de paquete actualizada",
+    },
+    total: {
+      type: "number",
+      minimum: 0,
+      example: 30000,
+    },
+    priority: {
+      type: "string",
+      enum: ["LOW", "MEDIUM", "HIGH"],
+    },
+  },
+};
+
+swaggerSpec.components.schemas.TrackingResponse = {
+  type: "object",
+  properties: {
+    orderId: {
+      type: "string",
+      example: "507f1f77bcf86cd799439011",
+    },
+    currentStatus: {
+      type: "string",
+      enum: ["PENDING", "IN_TRANSIT", "DELIVERED", "CANCELLED"],
+    },
+    trackingHistory: {
+      type: "array",
+      items: ref("TrackingEvent"),
+    },
+  },
+};
+
+swaggerSpec.paths["/api/orders/{id}"].patch = {
+  tags: ["Orders"],
+  summary: "Modificar los datos de un envío",
+  description:
+    "Permite modificar descripción, total y prioridad. No permite cambiar directamente el estado ni el historial.",
+  parameters: [idParam],
+  requestBody: body("UpdateOrderDetails"),
+  responses: {
+    200: ok(ref("Order"), "Envío actualizado correctamente"),
+    400: fail("INVALID_ORDER_ID o INVALID_ORDER_DATA"),
+    404: fail("ORDER_NOT_FOUND"),
+    500: fail("INTERNAL_ERROR"),
+  },
+};
+
+swaggerSpec.paths["/api/orders/{id}"].delete = {
+  tags: ["Orders"],
+  summary: "Cancelar un envío",
+  description:
+    "Cancelación lógica. Cambia el estado a CANCELLED sin eliminar el pedido ni su historial. No permite cancelar envíos entregados.",
+  parameters: [idParam],
+  responses: {
+    200: ok(ref("Order"), "Envío cancelado correctamente"),
+    400: fail("INVALID_ORDER_ID o INVALID_ORDER_STATUS"),
+    404: fail("ORDER_NOT_FOUND"),
+    409: fail("ORDER_STATUS_CONFLICT"),
+    500: fail("INTERNAL_ERROR"),
+  },
+};
+
+swaggerSpec.paths["/api/orders/{id}/tracking"] = {
+  get: {
+    tags: ["Orders"],
+    summary: "Consultar tracking de un envío",
+    description:
+      "Devuelve el estado actual y el historial cronológico de cambios del envío.",
+    parameters: [idParam],
+    responses: {
+      200: ok(
+        ref("TrackingResponse"),
+        "Historial de seguimiento obtenido correctamente"
+      ),
+      400: fail("INVALID_ORDER_ID"),
+      404: fail("ORDER_NOT_FOUND"),
+      500: fail("INTERNAL_ERROR"),
+    },
+  },
+};
+
+swaggerSpec.paths["/api/orders/{id}/status"].patch.responses[409] =
+  fail("ORDER_STATUS_CONFLICT");
+
+
+swaggerSpec.components.schemas.CreateDelivery = {
+  type: "object",
+  required: ["order", "courier"],
+  additionalProperties: false,
+  properties: {
+    order: {
+      type: "string",
+      description: "ID del pedido asociado",
+      example: "507f1f77bcf86cd799439011",
+    },
+    courier: {
+      type: "string",
+      description: "ID de un usuario con rol COURIER",
+      example: "507f191e810c19729de860ea",
+    },
+  },
+};
+
+
+swaggerSpec.components.schemas.UpdateDeliveryStatus = {
+  type: "object",
+  required: ["status"],
+  properties: {
+    status: {
+      type: "string",
+      enum: ["ASSIGNED", "IN_TRANSIT", "DELIVERED"],
+      example: "IN_TRANSIT",
+    },
+  },
+};
+
+
+swaggerSpec.components.schemas.Delivery.properties.proofs = {
+  type: "array",
+  items: ref("FileMetadata"),
+};
+
+
+swaggerSpec.paths["/api/deliveries"] = {
+  get: {
+    tags: ["Deliveries"],
+    summary: "Listar entregas",
+    description: "Obtiene las entregas registradas con paginación.",
+    parameters: paginationParameters,
+    responses: {
+      200: ok(arr("Delivery"), "Listado de entregas"),
+      400: fail("INVALID_PAGINATION"),
+      500: fail("INTERNAL_ERROR"),
+    },
+  },
+
+  post: {
+    tags: ["Deliveries"],
+    summary: "Crear una entrega",
+    description:
+      "Asocia un pedido existente a un repartidor con rol COURIER. La entrega comienza en estado ASSIGNED.",
+    requestBody: body("CreateDelivery"),
+    responses: {
+      201: ok(ref("Delivery"), "Entrega creada correctamente"),
+      400: fail(
+        "INVALID_DELIVERY_DATA, INVALID_COURIER_ROLE o INVALID_JSON"
+      ),
+      404: fail("ORDER_NOT_FOUND o USER_NOT_FOUND"),
+      500: fail("INTERNAL_ERROR"),
+    },
+  },
+};
+
+swaggerSpec.paths["/api/deliveries/{id}"] = {
+  get: {
+    tags: ["Deliveries"],
+    summary: "Consultar una entrega por ID",
+    parameters: [idParam],
+    responses: {
+      200: ok(ref("Delivery"), "Entrega encontrada"),
+      400: fail("INVALID_DELIVERY_ID"),
+      404: fail("DELIVERY_NOT_FOUND"),
+      500: fail("INTERNAL_ERROR"),
+    },
+  },
+};
+
+
+swaggerSpec.paths["/api/deliveries/{id}/status"] = {
+  patch: {
+    tags: ["Deliveries"],
+    summary: "Actualizar el estado de una entrega",
+    description:
+      "Permite avanzar de ASSIGNED a IN_TRANSIT y de IN_TRANSIT a DELIVERED. Sincroniza el estado del pedido y registra el cambio en su tracking.",
+    parameters: [idParam],
+    requestBody: body("UpdateDeliveryStatus"),
+    responses: {
+      200: ok(ref("Delivery"), "Estado actualizado"),
+      400: fail(
+        "INVALID_DELIVERY_ID o INVALID_DELIVERY_STATUS"
+      ),
+      404: fail("DELIVERY_NOT_FOUND o ORDER_NOT_FOUND"),
+      409: fail("DELIVERY_STATUS_CONFLICT o ORDER_STATUS_CONFLICT"),
+      500: fail("INTERNAL_ERROR"),
+    },
+  },
+};
 export default swaggerSpec;

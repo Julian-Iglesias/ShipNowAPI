@@ -56,7 +56,7 @@ async function createOrder() {
   return res.body._id;
 }
 
-describe("Uploads - Módulo 7", () => {
+describe("Uploads", () => {
   it("sube un documento y guarda metadatos en el usuario", async () => {
     const id = await createUser();
 

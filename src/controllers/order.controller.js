@@ -30,6 +30,16 @@ class OrderController {
     }
   }
 
+  async updateDetails(req, res, next) {
+    try {
+      const order = await orderService.updateDetails(req.params.id, req.body);
+      logger.info(`Pedido modificado: ${order._id}`);
+      return res.status(200).json(order);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async updateStatus(req, res, next) {
     try {
       const order = await orderService.updateStatus(
@@ -37,7 +47,30 @@ class OrderController {
         req.body?.status,
       );
 
-      logger.info(`Estado de pedido actualizado: ${order._id}`);
+      logger.info(
+        `Estado de pedido actualizado: ${order._id} - ${order.status}`,
+      );
+      return res.status(200).json(order);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async getTracking(req, res, next) {
+    try {
+      const tracking = await orderService.getTracking(req.params.id);
+      return res.status(200).json(tracking);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async cancel(req, res, next) {
+    try {
+      const order = await orderService.cancel(req.params.id);
+
+      logger.info(`Pedido cancelado: ${order._id}`);
+
       return res.status(200).json(order);
     } catch (error) {
       next(error);

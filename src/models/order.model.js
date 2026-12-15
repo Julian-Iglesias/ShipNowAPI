@@ -2,6 +2,24 @@ import mongoose from "mongoose";
 import { ORDER_STATUS, ORDER_PRIORITY } from "../constants/index.js";
 import fileMetadataSchema from "./fileMetadata.schema.js";
 
+const trackingEventSchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      enum: Object.values(ORDER_STATUS),
+      required: true,
+    },
+
+    changedAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  {
+    _id: false,
+  },
+);
+
 const orderSchema = new mongoose.Schema(
   {
     user: {
@@ -32,6 +50,11 @@ const orderSchema = new mongoose.Schema(
       type: String,
       enum: Object.values(ORDER_PRIORITY),
       default: ORDER_PRIORITY.MEDIUM,
+    },
+
+    trackingHistory: {
+      type: [trackingEventSchema],
+      default: [],
     },
 
     proofs: {

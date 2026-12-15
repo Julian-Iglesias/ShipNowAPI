@@ -11,6 +11,7 @@ import orderRouter from "./routes/order.router.js";
 import mockRouter from "./routes/mock.router.js";
 import loggerRouter from "./routes/logger.router.js";
 import fileRouter from "./routes/file.router.js";
+import deliveryRouter from "./routes/delivery.router.js";
 
 const app = express();
 
@@ -47,6 +48,7 @@ const internalOnly = (req, res, next) => {
 app.use("/api/users", usersRouter);
 app.use("/api/products", productRouter);
 app.use("/api/orders", orderRouter);
+app.use("/api/deliveries", deliveryRouter);
 app.use("/api", fileRouter);
 app.use("/api/mocks", internalOnly, mockRouter);
 app.use("/api/loggerTest", internalOnly, loggerRouter);
